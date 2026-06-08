@@ -1,0 +1,48 @@
+import cors from "cors";
+import express from "express";
+import rateLimit from "express-rate-limit";
+import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
+import { env } from "./config/env.js";
+import { openApiDocument } from "./docs/openapi.js";
+import { errorMiddleware } from "./shared/middlewares/error.middleware.js";
+import { auditLogsRouter } from "./v1/modules/audit-logs/audit-logs.routes.js";
+import { appointmentsRouter } from "./v1/modules/appointments/appointments.routes.js";
+import { authRouter } from "./v1/modules/auth/controllers/auth.routes.js";
+import { consentSharingRouter } from "./v1/modules/consent-sharing/consent-sharing.routes.js";
+import { doctorsRouter } from "./v1/modules/doctors/doctors.routes.js";
+import { emergencyAccessRouter } from "./v1/modules/emergency-access/emergency-access.routes.js";
+import { hospitalsRouter } from "./v1/modules/hospitals/hospitals.routes.js";
+import { labResultsRouter } from "./v1/modules/lab-results/lab-results.routes.js";
+import { medicalRecordsRouter } from "./v1/modules/medical-records/medical-records.routes.js";
+import { patientsRouter } from "./v1/modules/patients/patients.routes.js";
+import { prescriptionsRouter } from "./v1/modules/prescriptions/prescriptions.routes.js";
+import { uploadsRouter } from "./v1/modules/uploads/uploads.routes.js";
+import { usersRouter } from "./v1/modules/users/users.routes.js";
+
+export const createApp = () => {
+  const app = express();
+  app.use(helmet());
+  app.use(cors({ origin: env.apiOrigin.split(","), credentials: true }));
+  app.use(express.json({ limit: "1mb" }));
+  app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
+
+  app.get("/health", (_req, res) => res.json({ ok: true, service: "healthbridge-backend" }));
+  app.get("/api/v1/openapi.json", (_req, res) => res.json(openApiDocument));
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/users", usersRouter);
+  app.use("/api/v1/patients", patientsRouter);
+  app.use("/api/v1/hospitals", hospitalsRouter);
+  app.use("/api/v1/doctors", doctorsRouter);
+  app.use("/api/v1/medical-records", medicalRecordsRouter);
+  app.use("/api/v1/lab-results", labResultsRouter);
+  app.use("/api/v1/prescriptions", prescriptionsRouter);
+  app.use("/api/v1/appointments", appointmentsRouter);
+  app.use("/api/v1/emergency-access", emergencyAccessRouter);
+  app.use("/api/v1/consent-sharing", consentSharingRouter);
+  app.use("/api/v1/audit-logs", auditLogsRouter);
+  app.use("/api/v1/uploads", uploadsRouter);
+  app.use(errorMiddleware);
+  return app;
+};
