@@ -25,11 +25,32 @@ All seeded users use `Password123!`.
 | --- | --- |
 | Super Admin | `superadmin@healthbridge.test` |
 | Hospital Admin | `admin@mercy.test` |
+| Hospital Admin | `admin@citycare.test` |
 | Doctor | `doctor@mercy.test` |
+| Doctor | `omar@mercy.test` |
+| Doctor | `simone@citycare.test` |
+| Doctor | `hannah@lakeview.test` |
 | Patient | `patient@healthbridge.test` |
+| Patient | `marcus@healthbridge.test` |
+| Patient | `nora@healthbridge.test` |
+| Patient | `theo@healthbridge.test` |
+| Patient | `grace@healthbridge.test` |
 | Emergency Staff | `emt@healthbridge.test` |
 
-Seeded emergency code: `HB-DEMO01`.
+Seeded emergency codes include `HB-DEMO01`, `HB-REED02`, `HB-NORA03`, `HB-THEO04`, and `HB-GRACE`.
+
+## Uploads
+
+Set Cloudinary variables in `.env` to store uploaded medical documents in Cloudinary:
+
+```txt
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+CLOUDINARY_FOLDER=healthbridge
+```
+
+If those values are omitted, the API writes uploads to local development storage.
 
 ## Commands
 

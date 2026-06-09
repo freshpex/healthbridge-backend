@@ -42,7 +42,7 @@ const hospitalIds = {
   lakeview: id("665000000000000000000003")
 };
 
-const [mercy, citycare, lakeview] = await HospitalModel.create([
+const [mercy, citycare, lakeview] = await HospitalModel.insertMany([
   {
     _id: hospitalIds.mercy,
     name: "Mercy General Hospital",
@@ -75,7 +75,7 @@ const [mercy, citycare, lakeview] = await HospitalModel.create([
   }
 ]);
 
-const users = await UserModel.create([
+const users = await UserModel.insertMany([
   { name: "Avery Platform", email: "superadmin@healthbridge.test", passwordHash, role: "super_admin" },
   { name: "Morgan Hayes", email: "admin@mercy.test", passwordHash, role: "hospital_admin", hospitalId: mercy._id },
   { name: "Riley Chen", email: "admin@citycare.test", passwordHash, role: "hospital_admin", hospitalId: citycare._id },
@@ -88,7 +88,7 @@ const users = await UserModel.create([
 
 const [superAdmin, mercyAdmin, cityAdmin, priya, omar, simone, hannah, emergencyUser] = users;
 
-await DoctorModel.create([
+await DoctorModel.insertMany([
   { userId: priya._id, hospitalId: mercy._id, specialty: "Pulmonology", licenseNumber: "MA-PLM-2044", department: "Respiratory Care" },
   { userId: omar._id, hospitalId: mercy._id, specialty: "Cardiology", licenseNumber: "MA-CAR-1992", department: "Heart Center" },
   { userId: simone._id, hospitalId: citycare._id, specialty: "Neurology", licenseNumber: "NY-NEU-3308", department: "Neurosciences" },
@@ -163,7 +163,7 @@ const patientSeeds = [
   }
 ];
 
-const patientUsers = await UserModel.create(
+const patientUsers = await UserModel.insertMany(
   patientSeeds.map((patient) => ({
     name: patient.name,
     email: patient.email,
@@ -173,7 +173,7 @@ const patientUsers = await UserModel.create(
   }))
 );
 
-const patients = await PatientModel.create(
+const patients = await PatientModel.insertMany(
   patientSeeds.map((patient, index) => ({
     _id: patient._id,
     userId: patientUsers[index]._id,
@@ -234,8 +234,8 @@ const recordTemplates = patients.flatMap((patient, index) => [
   }
 ]);
 
-await MedicalRecordModel.create(recordTemplates);
-await LabResultModel.create(
+await MedicalRecordModel.insertMany(recordTemplates);
+await LabResultModel.insertMany(
   patients.map((patient, index) => ({
     patientId: patient._id,
     hospitalId: patient.hospitalIds[0],
@@ -247,7 +247,7 @@ await LabResultModel.create(
     collectedAt: new Date("2026-06-02")
   }))
 );
-await PrescriptionModel.create(
+await PrescriptionModel.insertMany(
   patients.map((patient, index) => ({
     patientId: patient._id,
     hospitalId: patient.hospitalIds[0],
@@ -258,7 +258,7 @@ await PrescriptionModel.create(
     active: true
   }))
 );
-await AppointmentModel.create(
+await AppointmentModel.insertMany(
   patients.map((patient, index) => ({
     patientId: patient._id,
     hospitalId: patient.hospitalIds[0],
@@ -268,23 +268,23 @@ await AppointmentModel.create(
   }))
 );
 
-await ConsentShareModel.create([
+await ConsentShareModel.insertMany([
   { patientId: patients[0]._id, fromHospitalId: mercy._id, toHospitalId: citycare._id, toDoctorId: simone._id, scopes: ["profile", "records", "labs"], status: "active", expiresAt: new Date("2026-12-31") },
   { patientId: patients[3]._id, fromHospitalId: lakeview._id, toHospitalId: mercy._id, scopes: ["critical", "prescriptions"], status: "active", expiresAt: new Date("2026-09-30") },
   { patientId: patients[4]._id, fromHospitalId: citycare._id, toHospitalId: mercy._id, scopes: ["profile", "records", "appointments"], status: "revoked", revokedAt: new Date("2026-05-11") }
 ]);
 
-await UploadModel.create([
+await UploadModel.insertMany([
   { patientId: patients[0]._id, uploadedByUserId: patientUsers[0]._id, fileName: "asthma-action-plan.pdf", mimeType: "application/pdf", size: 245000, path: "seed/asthma-action-plan.pdf", provider: "local", category: "personal_document" },
   { patientId: patients[3]._id, uploadedByUserId: patientUsers[3]._id, fileName: "insulin-card.png", mimeType: "image/png", size: 88000, path: "seed/insulin-card.png", provider: "local", category: "image" }
 ]);
 
-await RecordRequestModel.create([
+await RecordRequestModel.insertMany([
   { patientId: patients[1]._id, hospitalId: citycare._id, status: "fulfilled", notes: "Transferred cardiology records for second opinion." },
   { patientId: patients[2]._id, hospitalId: citycare._id, status: "in_review", notes: "Patient requested neurology imaging sync." }
 ]);
 
-await AuditLogModel.create([
+await AuditLogModel.insertMany([
   { actorUserId: priya._id, actorRole: "doctor", patientId: patients[0]._id, action: "medical_records.list", resourceType: "medical_record", reason: "Routine pulmonary follow-up" },
   { actorUserId: emergencyUser._id, actorRole: "emergency_staff", patientId: patients[0]._id, action: "emergency.access", resourceType: "patient", reason: "EMS response", emergency: true },
   { actorUserId: patientUsers[0]._id, actorRole: "patient", patientId: patients[0]._id, action: "consent.share", resourceType: "consent_share" },
