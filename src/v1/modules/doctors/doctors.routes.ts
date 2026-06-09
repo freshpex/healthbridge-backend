@@ -13,6 +13,7 @@ const inviteDoctorSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(8),
+  hospitalId: z.string().optional(),
   specialty: z.string().min(2),
   licenseNumber: z.string().min(3),
   department: z.string().min(2)
@@ -36,7 +37,8 @@ doctorsRouter.post(
   asyncHandler(async (req, res) => {
     const body = validate(inviteDoctorSchema, req.body);
     if (!req.user?.hospitalId && req.user?.role !== "super_admin") throw new ApiError(400, "Hospital context missing", "HOSPITAL_REQUIRED");
-    const hospitalId = req.user?.hospitalId ?? req.body.hospitalId;
+    const hospitalId = req.user?.hospitalId ?? body.hospitalId;
+    if (!hospitalId) throw new ApiError(400, "Hospital context is required for doctor invitation", "HOSPITAL_REQUIRED");
     const passwordHash = await bcrypt.hash(body.password, 12);
     const user = await UserModel.create({ name: body.name, email: body.email, passwordHash, role: "doctor", hospitalId });
     const doctor = await DoctorModel.create({ userId: user._id, hospitalId, specialty: body.specialty, licenseNumber: body.licenseNumber, department: body.department });
