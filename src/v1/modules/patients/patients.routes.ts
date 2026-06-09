@@ -1,6 +1,17 @@
 import { Router } from "express";
 import { z } from "zod";
-import { HospitalModel, PatientModel, RecordRequestModel } from "../../../database/models.js";
+import {
+  AppointmentModel,
+  AuditLogModel,
+  ConsentShareModel,
+  HospitalModel,
+  LabResultModel,
+  MedicalRecordModel,
+  PatientModel,
+  PrescriptionModel,
+  RecordRequestModel,
+  UploadModel
+} from "../../../database/models.js";
 import { ensurePatientAccess } from "../../../shared/guards/scope.js";
 import { writeAuditLog } from "../../../shared/helpers/audit.js";
 import { ApiError, asyncHandler, validate } from "../../../shared/utils/http.js";
@@ -24,6 +35,39 @@ patientsRouter.get(
   asyncHandler(async (req, res) => {
     const patient = await PatientModel.findById(req.user?.patientId).populate("hospitalIds", "name city state status").lean();
     res.json({ data: patient });
+  })
+);
+
+patientsRouter.get(
+  "/me/dashboard",
+  authenticate,
+  authorize("patient"),
+  asyncHandler(async (req, res) => {
+    const patientId = String(req.user?.patientId);
+    const [profile, records, labResults, prescriptions, appointments, shares, auditLogs, uploads] = await Promise.all([
+      PatientModel.findById(patientId).populate("hospitalIds", "name city state status specialties contactEmail").lean(),
+      MedicalRecordModel.find({ patientId }).sort({ recordDate: -1 }).lean(),
+      LabResultModel.find({ patientId }).sort({ collectedAt: -1 }).lean(),
+      PrescriptionModel.find({ patientId }).sort({ createdAt: -1 }).lean(),
+      AppointmentModel.find({ patientId }).sort({ scheduledAt: 1 }).lean(),
+      ConsentShareModel.find({ patientId }).sort({ createdAt: -1 }).lean(),
+      AuditLogModel.find({ patientId }).sort({ createdAt: -1 }).limit(50).lean(),
+      UploadModel.find({ patientId }).sort({ createdAt: -1 }).lean()
+    ]);
+    if (!profile) throw new ApiError(404, "Patient not found", "PATIENT_NOT_FOUND");
+    await writeAuditLog({ actor: req.user, patientId, action: "patient.dashboard.read", resourceType: "patient", resourceId: patientId, ipAddress: req.ip });
+    res.json({
+      data: {
+        profile,
+        records,
+        labResults,
+        prescriptions,
+        appointments,
+        shares,
+        auditLogs,
+        uploads
+      }
+    });
   })
 );
 

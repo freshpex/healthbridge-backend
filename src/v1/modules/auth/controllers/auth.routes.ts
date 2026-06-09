@@ -42,6 +42,14 @@ authRouter.post(
       throw new ApiError(400, "Doctors and emergency staff are invited by a hospital admin", "INVITE_REQUIRED");
     }
 
+    const requestedHospitalIds = body.role === "patient" ? (body.hospitalIds ?? []) : [];
+    if (requestedHospitalIds.length > 0) {
+      const approved = await HospitalModel.find({ _id: { $in: requestedHospitalIds }, status: "approved" }).select("_id").lean();
+      if (approved.length !== requestedHospitalIds.length) {
+        throw new ApiError(400, "Patients can only connect to approved hospitals", "HOSPITAL_NOT_APPROVED");
+      }
+    }
+
     const passwordHash = await bcrypt.hash(body.password, 12);
     const user = await UserModel.create({ name: body.name, email: body.email, passwordHash, role: body.role });
 
@@ -49,7 +57,7 @@ authRouter.post(
       const patient = await PatientModel.create({
         userId: user._id,
         fullName: body.name,
-        hospitalIds: body.hospitalIds ?? [],
+        hospitalIds: requestedHospitalIds,
         allergies: ["Penicillin"],
         chronicConditions: ["Asthma"],
         currentMedications: ["Albuterol inhaler"],
@@ -57,7 +65,7 @@ authRouter.post(
         emergencyCode: `HB-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
       });
       user.patientId = patient._id;
-      await HospitalModel.updateMany({ _id: { $in: body.hospitalIds ?? [] } }, { $addToSet: { connectedPatientIds: patient._id } });
+      await HospitalModel.updateMany({ _id: { $in: requestedHospitalIds } }, { $addToSet: { connectedPatientIds: patient._id } });
     }
 
     if (body.role === "hospital_admin") {

@@ -159,6 +159,9 @@ const uploadSchema = new Schema(
     mimeType: { type: String, required: true },
     size: { type: Number, required: true },
     path: { type: String, required: true },
+    secureUrl: { type: String },
+    provider: { type: String, enum: ["cloudinary", "local"], default: "local", index: true },
+    publicId: { type: String, index: true },
     category: { type: String, enum: ["personal_document", "insurance", "image", "other"], default: "personal_document" }
   },
   { timestamps: true }
