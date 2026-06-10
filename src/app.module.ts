@@ -19,6 +19,9 @@ import { patientsRouter } from "./v1/modules/patients/patients.routes.js";
 import { prescriptionsRouter } from "./v1/modules/prescriptions/prescriptions.routes.js";
 import { uploadsRouter } from "./v1/modules/uploads/uploads.routes.js";
 import { usersRouter } from "./v1/modules/users/users.routes.js";
+import { symptomsRouter } from "./v1/modules/symptoms/symptoms.routes.js";
+import { hospitalFinderRouter } from "./v1/modules/hospital-finder/hospital-finder.routes.js";
+import { qrcodeRouter } from "./v1/modules/qrcode/qrcode.routes.js";
 
 export const createApp = () => {
   const app = express();
@@ -43,6 +46,9 @@ export const createApp = () => {
   app.use("/api/v1/consent-sharing", consentSharingRouter);
   app.use("/api/v1/audit-logs", auditLogsRouter);
   app.use("/api/v1/uploads", uploadsRouter);
+  app.use("/api/v1/symptoms", symptomsRouter);
+  app.use("/api/v1/hospital-finder", hospitalFinderRouter);
+  app.use("/api/v1/qrcode", qrcodeRouter);
   app.use(errorMiddleware);
   return app;
 };
