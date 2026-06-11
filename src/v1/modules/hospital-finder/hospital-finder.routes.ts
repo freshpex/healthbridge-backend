@@ -1,9 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { HospitalModel } from "../../../database/models.js";
-import { writeAuditLog } from "../../../shared/helpers/audit.js";
 import { asyncHandler, validate } from "../../../shared/utils/http.js";
-import { authenticate } from "../auth/guards/auth.middleware.js";
 
 export const hospitalFinderRouter = Router();
 

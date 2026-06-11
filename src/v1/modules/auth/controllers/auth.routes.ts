@@ -92,7 +92,7 @@ authRouter.post(
         if (!hospital) throw new ApiError(404, "Hospital not found", "HOSPITAL_NOT_FOUND");
       }
       
-      const laboratory = await LaboratoryModel.create({
+      await LaboratoryModel.create({
         userId: user._id,
         hospitalId: body.hospitalId || undefined,
         labName: body.labName,

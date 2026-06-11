@@ -16,7 +16,7 @@ const assessSymptoms = (symptoms: string[]): { conditions: string[]; urgency: "l
     medium: ["fever", "persistent cough", "severe abdominal pain", "vomiting blood", "shortness of breath", "severe dizziness", "confusion"]
   };
 
-  let urgency: "low" | "medium" | "high" = "low";
+  let urgency: "low" | "medium" | "high";
   const matchedConditions = new Set<string>();
   const recommendations: string[] = [];
 
