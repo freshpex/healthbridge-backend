@@ -14,6 +14,7 @@ import { doctorsRouter } from "./v1/modules/doctors/doctors.routes.js";
 import { emergencyAccessRouter } from "./v1/modules/emergency-access/emergency-access.routes.js";
 import { hospitalsRouter } from "./v1/modules/hospitals/hospitals.routes.js";
 import { labResultsRouter } from "./v1/modules/lab-results/lab-results.routes.js";
+import { laboratoriesRouter } from "./v1/modules/laboratories/laboratories.routes.js";
 import { medicalRecordsRouter } from "./v1/modules/medical-records/medical-records.routes.js";
 import { patientsRouter } from "./v1/modules/patients/patients.routes.js";
 import { prescriptionsRouter } from "./v1/modules/prescriptions/prescriptions.routes.js";
@@ -40,6 +41,7 @@ export const createApp = () => {
   app.use("/api/v1/doctors", doctorsRouter);
   app.use("/api/v1/medical-records", medicalRecordsRouter);
   app.use("/api/v1/lab-results", labResultsRouter);
+  app.use("/api/v1/laboratories", laboratoriesRouter);
   app.use("/api/v1/prescriptions", prescriptionsRouter);
   app.use("/api/v1/appointments", appointmentsRouter);
   app.use("/api/v1/emergency-access", emergencyAccessRouter);
