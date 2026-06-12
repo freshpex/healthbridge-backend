@@ -3,7 +3,8 @@ export const roles = [
   "doctor",
   "hospital_admin",
   "super_admin",
-  "emergency_staff"
+  "emergency_staff",
+  "laboratory"
 ] as const;
 
 export type Role = (typeof roles)[number];
@@ -13,5 +14,6 @@ export const roleLabels: Record<Role, string> = {
   doctor: "Doctor",
   hospital_admin: "Hospital Admin",
   super_admin: "Super Admin",
-  emergency_staff: "Emergency Medical Staff"
+  emergency_staff: "Emergency Medical Staff",
+  laboratory: "Laboratory"
 };

@@ -64,6 +64,20 @@ const doctorSchema = new Schema(
   { timestamps: true }
 );
 
+const laboratorySchema = new Schema(
+  {
+    userId: { type: objectId, ref: "User", required: true, unique: true },
+    hospitalId: { type: objectId, ref: "Hospital", index: true },
+    labName: { type: String, required: true },
+    certificationNumber: { type: String, required: true, unique: true },
+    department: { type: String, required: true },
+    testCapabilities: [{ type: String }],
+    isStandalone: { type: Boolean, default: false, index: true },
+    isActive: { type: Boolean, default: true, index: true }
+  },
+  { timestamps: true }
+);
+
 const medicalRecordSchema = new Schema(
   {
     patientId: { type: objectId, ref: "Patient", required: true, index: true },
@@ -84,12 +98,15 @@ const labResultSchema = new Schema(
   {
     patientId: { type: objectId, ref: "Patient", required: true, index: true },
     hospitalId: { type: objectId, ref: "Hospital", required: true, index: true },
+    laboratoryId: { type: objectId, ref: "Laboratory", index: true },
     testName: { type: String, required: true },
     result: { type: String, required: true },
     unit: String,
     referenceRange: String,
     status: { type: String, enum: ["normal", "abnormal", "critical"], default: "normal", index: true },
-    collectedAt: { type: Date, default: Date.now }
+    notes: String,
+    collectedAt: { type: Date, default: Date.now },
+    uploadedByUserId: { type: objectId, ref: "User", index: true }
   },
   { timestamps: true }
 );
@@ -181,6 +198,7 @@ export const UserModel = mongoose.model("User", userSchema);
 export const HospitalModel = mongoose.model("Hospital", hospitalSchema);
 export const PatientModel = mongoose.model("Patient", patientSchema);
 export const DoctorModel = mongoose.model("Doctor", doctorSchema);
+export const LaboratoryModel = mongoose.model("Laboratory", laboratorySchema);
 export const MedicalRecordModel = mongoose.model("MedicalRecord", medicalRecordSchema);
 export const LabResultModel = mongoose.model("LabResult", labResultSchema);
 export const PrescriptionModel = mongoose.model("Prescription", prescriptionSchema);

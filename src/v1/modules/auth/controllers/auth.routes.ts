@@ -3,7 +3,8 @@ import { Router } from "express";
 import {
   HospitalModel,
   PatientModel,
-  UserModel
+  UserModel,
+  LaboratoryModel
 } from "../../../../database/models.js";
 import { writeAuditLog } from "../../../../shared/helpers/audit.js";
 import { ApiError, asyncHandler, validate } from "../../../../shared/utils/http.js";
@@ -38,7 +39,9 @@ authRouter.post(
     const exists = await UserModel.exists({ email: body.email.toLowerCase() });
     if (exists) throw new ApiError(409, "Email already registered", "EMAIL_EXISTS");
 
-    if (body.role !== "patient" && body.role !== "hospital_admin") {
+    // Allowed self-registration roles
+    const selfRegistrationRoles = ["patient", "hospital_admin", "laboratory"];
+    if (!selfRegistrationRoles.includes(body.role)) {
       throw new ApiError(400, "Doctors and emergency staff are invited by a hospital admin", "INVITE_REQUIRED");
     }
 
@@ -74,6 +77,38 @@ authRouter.post(
       user.hospitalId = hospital._id;
       hospital.staffIds = [user._id];
       await hospital.save();
+    }
+
+    if (body.role === "laboratory") {
+      if (!body.labName || !body.certificationNumber || !body.department) {
+        throw new ApiError(400, "Lab name, certification number, and department are required", "MISSING_LAB_INFO");
+      }
+      
+      const isStandalone = !body.hospitalId;
+      let hospital = null;
+      
+      if (!isStandalone) {
+        hospital = await HospitalModel.findById(body.hospitalId);
+        if (!hospital) throw new ApiError(404, "Hospital not found", "HOSPITAL_NOT_FOUND");
+      }
+      
+      const laboratory = await LaboratoryModel.create({
+        userId: user._id,
+        hospitalId: body.hospitalId || undefined,
+        labName: body.labName,
+        certificationNumber: body.certificationNumber,
+        department: body.department,
+        testCapabilities: body.testCapabilities ?? [],
+        isStandalone: isStandalone,
+        isActive: false  // Pending approval
+      });
+      
+      if (hospital) {
+        user.hospitalId = hospital._id;
+        if (!hospital.staffIds) hospital.staffIds = [];
+        hospital.staffIds.push(user._id);
+        await hospital.save();
+      }
     }
 
     await user.save();

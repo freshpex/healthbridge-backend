@@ -19,7 +19,11 @@ export const signupSchema = z.object({
     .optional(),
   specialty: z.string().optional(),
   licenseNumber: z.string().optional(),
-  department: z.string().optional()
+  department: z.string().optional(),
+  labName: z.string().optional(),
+  certificationNumber: z.string().optional(),
+  testCapabilities: z.array(z.string()).optional(),
+  hospitalId: z.string().optional()
 });
 
 export const loginSchema = z.object({
