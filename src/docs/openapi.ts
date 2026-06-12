@@ -13,7 +13,7 @@ export const openApiDocument = {
     },
     schemas: {
       LoginRequest: { example: { email: "patient@healthbridge.test", password: "Password123!" } },
-      EmergencyResolveRequest: { example: { code: "HB-DEMO01", reason: "Unconscious patient at ER intake" } },
+      EmergencyResolveRequest: { example: { code: "HB-PRIMARY01", reason: "Unconscious patient at ER intake" } },
       ConsentShareRequest: {
         example: {
           toHospitalId: "665000000000000000000002",

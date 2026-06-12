@@ -47,7 +47,7 @@ Authorization: Bearer <accessToken>
 
 ```json
 {
-  "code": "HB-DEMO01",
+  "code": "HB-PRIMARY01",
   "reason": "Unconscious patient at ER intake"
 }
 ```

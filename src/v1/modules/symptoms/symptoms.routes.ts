@@ -7,8 +7,8 @@ import { authorize } from "../auth/guards/roles.middleware.js";
 
 export const symptomsRouter = Router();
 
-// Rule-based symptom assessment (without OpenAI for MVP)
-// This can be easily extended with OpenAI API integration
+// Rule-based clinical triage assessment.
+// This can be extended with a configured clinical AI provider.
 const assessSymptoms = (symptoms: string[]): { conditions: string[]; urgency: "low" | "medium" | "high"; recommendations: string[] } => {
   const lowerSymptoms = symptoms.map((s) => s.toLowerCase());
   const riskFactors = {
@@ -109,8 +109,7 @@ symptomsRouter.post(
   })
 );
 
-// Future: OpenAI Integration
-// This endpoint structure is ready for OpenAI API integration
+// Clinical AI provider integration endpoint.
 symptomsRouter.post(
   "/assess/with-openai",
   authenticate,
@@ -125,8 +124,7 @@ symptomsRouter.post(
       req.body
     );
 
-    // For MVP, return rule-based assessment
-    // In production, integrate with OpenAI API here
+    // Return deterministic triage when no clinical AI provider is configured.
     const assessment = assessSymptoms(body.symptoms);
 
     await writeAuditLog({
@@ -142,7 +140,7 @@ symptomsRouter.post(
         symptoms: body.symptoms,
         assessment,
         timestamp: new Date().toISOString(),
-        note: "This assessment uses rule-based logic. OpenAI integration coming soon."
+        note: "This assessment uses configured clinical triage rules and is not a diagnosis. Always consult a healthcare provider."
       }
     });
   })

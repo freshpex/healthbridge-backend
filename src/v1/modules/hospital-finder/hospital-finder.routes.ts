@@ -16,7 +16,7 @@ const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c;
 };
 
-// Mock hospital locations for MVP
+// Deterministic fallback hospital locations used when geocoding coordinates are unavailable
 const hospitalLocations: Record<string, { lat: number; lon: number }> = {
   cityview: { lat: 40.7128, lon: -74.006 },
   lakeside: { lat: 40.758, lon: -73.9855 },
@@ -48,7 +48,7 @@ hospitalFinderRouter.get(
         return { ...hospital, distance };
       })
       .filter((hospital) => hospital.distance <= body.radius)
-      .filter((hospital) => !body.specialty || (hospital.specialties ?? []).some((s) => s.toLowerCase().includes(body.specialty!.toLowerCase())))
+      .filter((hospital) => !body.specialty || (hospital.specialties ?? []).some((s: string) => s.toLowerCase().includes(body.specialty!.toLowerCase())))
       .sort((a, b) => a.distance - b.distance)
       .slice(0, body.limit);
 

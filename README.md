@@ -37,7 +37,7 @@ All seeded users use `Password123!`.
 | Patient | `grace@healthbridge.test` |
 | Emergency Staff | `emt@healthbridge.test` |
 
-Seeded emergency codes include `HB-DEMO01`, `HB-REED02`, `HB-NORA03`, `HB-THEO04`, and `HB-GRACE`.
+Seeded emergency codes include `HB-PRIMARY01`, `HB-REED02`, `HB-NORA03`, `HB-THEO04`, and `HB-GRACE`.
 
 ## Uploads
 

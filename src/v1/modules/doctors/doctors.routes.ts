@@ -39,6 +39,8 @@ doctorsRouter.post(
     if (!req.user?.hospitalId && req.user?.role !== "super_admin") throw new ApiError(400, "Hospital context missing", "HOSPITAL_REQUIRED");
     const hospitalId = req.user?.hospitalId ?? body.hospitalId;
     if (!hospitalId) throw new ApiError(400, "Hospital context is required for doctor invitation", "HOSPITAL_REQUIRED");
+    const exists = await UserModel.exists({ email: body.email.toLowerCase() });
+    if (exists) throw new ApiError(409, "Email already registered", "EMAIL_EXISTS");
     const passwordHash = await bcrypt.hash(body.password, 12);
     const user = await UserModel.create({ name: body.name, email: body.email, passwordHash, role: "doctor", hospitalId });
     const doctor = await DoctorModel.create({ userId: user._id, hospitalId, specialty: body.specialty, licenseNumber: body.licenseNumber, department: body.department });

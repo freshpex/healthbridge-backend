@@ -4,12 +4,14 @@ import {
   HospitalModel,
   PatientModel,
   UserModel,
-  LaboratoryModel
+  LaboratoryModel,
+  EmergencyStaffRequestModel
 } from "../../../../database/models.js";
 import { writeAuditLog } from "../../../../shared/helpers/audit.js";
 import { ApiError, asyncHandler, validate } from "../../../../shared/utils/http.js";
 import { authenticate } from "../guards/auth.middleware.js";
-import { loginSchema, refreshSchema, signupSchema } from "../dto/auth.dto.js";
+import { authorize } from "../guards/roles.middleware.js";
+import { emergencyStaffRequestSchema, emergencyStaffRequestReviewSchema, loginSchema, refreshSchema, signupSchema } from "../dto/auth.dto.js";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../services/token.service.js";
 
 export const authRouter = Router();
@@ -23,6 +25,20 @@ const serializeUser = (user: any) => ({
   patientId: user.patientId ? String(user.patientId) : undefined
 });
 
+
+const serializeEmergencyStaffRequest = (request: any) => ({
+  id: String(request._id),
+  fullName: request.fullName,
+  organizationName: request.organizationName,
+  emergencyRole: request.emergencyRole,
+  certificationNumber: request.certificationNumber,
+  email: request.email,
+  phone: request.phone,
+  status: request.status,
+  reviewedAt: request.reviewedAt,
+  userId: request.userId ? String(request.userId) : undefined
+});
+
 const issueTokens = async (user: any) => {
   const authUser = serializeUser(user);
   const accessToken = signAccessToken(authUser);
@@ -31,6 +47,104 @@ const issueTokens = async (user: any) => {
   await user.save();
   return { accessToken, refreshToken, user: authUser };
 };
+
+
+authRouter.post(
+  "/emergency-staff/requests",
+  asyncHandler(async (req, res) => {
+    const body = validate(emergencyStaffRequestSchema, req.body);
+    const normalizedEmail = body.email.toLowerCase();
+    const existingUser = await UserModel.exists({ email: normalizedEmail });
+    if (existingUser) throw new ApiError(409, "Email already registered", "EMAIL_EXISTS");
+
+    const existingRequest = await EmergencyStaffRequestModel.exists({ email: normalizedEmail, status: "pending" });
+    if (existingRequest) throw new ApiError(409, "Emergency staff request is already pending", "REQUEST_PENDING");
+
+    const passwordHash = await bcrypt.hash(body.password, 12);
+    const request = await EmergencyStaffRequestModel.create({
+      fullName: body.fullName,
+      organizationName: body.organizationName,
+      emergencyRole: body.emergencyRole,
+      certificationNumber: body.certificationNumber,
+      email: normalizedEmail,
+      phone: body.phone,
+      passwordHash
+    });
+
+    await writeAuditLog({
+      action: "emergency_staff.request",
+      resourceType: "emergency_staff_request",
+      resourceId: String(request._id),
+      ipAddress: req.ip,
+      metadata: { organizationName: body.organizationName, emergencyRole: body.emergencyRole }
+    });
+
+    res.status(202).json({ data: serializeEmergencyStaffRequest(request) });
+  })
+);
+
+authRouter.get(
+  "/emergency-staff/requests",
+  authenticate,
+  authorize("super_admin"),
+  asyncHandler(async (req, res) => {
+    const status = typeof req.query.status === "string" ? req.query.status : undefined;
+    const filter: Record<string, string> = status ? { status } : {};
+    const requests = await EmergencyStaffRequestModel.find(filter as any).sort({ createdAt: -1 }).lean();
+    res.json({ data: requests.map(serializeEmergencyStaffRequest) });
+  })
+);
+
+authRouter.patch(
+  "/emergency-staff/requests/:id/approve",
+  authenticate,
+  authorize("super_admin"),
+  asyncHandler(async (req, res) => {
+    const request = await EmergencyStaffRequestModel.findById(req.params.id);
+    if (!request) throw new ApiError(404, "Emergency staff request not found", "REQUEST_NOT_FOUND");
+    if (request.status !== "pending") throw new ApiError(400, "Emergency staff request has already been reviewed", "REQUEST_ALREADY_REVIEWED");
+
+    const existingUser = await UserModel.exists({ email: request.email });
+    if (existingUser) throw new ApiError(409, "Email already registered", "EMAIL_EXISTS");
+
+    const user = await UserModel.create({
+      name: request.fullName,
+      email: request.email,
+      passwordHash: request.passwordHash,
+      role: "emergency_staff"
+    });
+
+    request.status = "approved";
+    request.reviewedByUserId = req.user?.id as any;
+    request.reviewedAt = new Date();
+    request.userId = user._id;
+    await request.save();
+
+    await writeAuditLog({ actor: req.user, action: "emergency_staff.approve", resourceType: "emergency_staff_request", resourceId: String(request._id) });
+    res.status(201).json({ data: serializeEmergencyStaffRequest(request) });
+  })
+);
+
+authRouter.patch(
+  "/emergency-staff/requests/:id/reject",
+  authenticate,
+  authorize("super_admin"),
+  asyncHandler(async (req, res) => {
+    const body = validate(emergencyStaffRequestReviewSchema, req.body);
+    const request = await EmergencyStaffRequestModel.findById(req.params.id);
+    if (!request) throw new ApiError(404, "Emergency staff request not found", "REQUEST_NOT_FOUND");
+    if (request.status !== "pending") throw new ApiError(400, "Emergency staff request has already been reviewed", "REQUEST_ALREADY_REVIEWED");
+
+    request.status = "rejected";
+    request.reviewedByUserId = req.user?.id as any;
+    request.reviewedAt = new Date();
+    request.rejectionReason = body.reason;
+    await request.save();
+
+    await writeAuditLog({ actor: req.user, action: "emergency_staff.reject", resourceType: "emergency_staff_request", resourceId: String(request._id), reason: body.reason });
+    res.json({ data: serializeEmergencyStaffRequest(request) });
+  })
+);
 
 authRouter.post(
   "/signup",

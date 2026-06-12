@@ -107,7 +107,7 @@ const patientSeeds = [
     currentMedications: ["Albuterol inhaler", "Cetirizine 10mg"],
     emergencyContact: { name: "Jordan Brooks", relationship: "Spouse", phone: "+1 555 0134" },
     hospitalIds: [mercy._id],
-    code: "HB-DEMO01"
+    code: "HB-PRIMARY01"
   },
   {
     _id: id("665000000000000000000102"),

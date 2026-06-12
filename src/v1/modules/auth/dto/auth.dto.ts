@@ -34,3 +34,18 @@ export const loginSchema = z.object({
 export const refreshSchema = z.object({
   refreshToken: z.string().min(20)
 });
+
+
+export const emergencyStaffRequestSchema = z.object({
+  fullName: z.string().min(2),
+  organizationName: z.string().min(2),
+  emergencyRole: z.string().min(2),
+  certificationNumber: z.string().min(3),
+  email: z.string().email(),
+  password: z.string().min(8),
+  phone: z.string().min(5)
+});
+
+export const emergencyStaffRequestReviewSchema = z.object({
+  reason: z.string().min(2).optional()
+});
