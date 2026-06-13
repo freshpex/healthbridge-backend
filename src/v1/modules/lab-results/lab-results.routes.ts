@@ -13,6 +13,16 @@ export const labResultsRouter = Router();
 const objectIdString = z.string().min(1, "ID is required");
 const labResultStatusSchema = z.enum(["normal", "abnormal", "critical"]);
 const labRequestStatusSchema = z.enum(["requested", "accepted", "in_progress", "completed", "rejected"]);
+const listLabResultsQuerySchema = z.object({
+  patientId: objectIdString.optional(),
+  status: labResultStatusSchema.optional(),
+  hospitalId: objectIdString.optional(),
+  laboratoryId: objectIdString.optional(),
+  search: z.string().trim().max(120).optional(),
+  dateFrom: z.coerce.date().optional(),
+  dateTo: z.coerce.date().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50)
+});
 
 const createRequestSchema = z.object({
   patientId: objectIdString,
@@ -108,20 +118,35 @@ const ensureRequestTransition = (from: string, to: string) => {
 };
 
 labResultsRouter.get("/", authenticate, asyncHandler(async (req, res) => {
-  const patientId = String(req.query.patientId ?? req.user?.patientId ?? "");
+  const query = validate(listLabResultsQuerySchema, req.query);
+  const patientId = query.patientId ?? req.user?.patientId;
+  const filter: Record<string, unknown> = {};
+
+  if (query.status) filter.status = query.status;
+  if (query.hospitalId) filter.hospitalId = query.hospitalId;
+  if (query.laboratoryId) filter.laboratoryId = query.laboratoryId;
+  if (query.search) filter.testName = { $regex: query.search, $options: "i" };
+  if (query.dateFrom || query.dateTo) {
+    filter.collectedAt = {
+      ...(query.dateFrom ? { $gte: query.dateFrom } : {}),
+      ...(query.dateTo ? { $lte: query.dateTo } : {})
+    };
+  }
+
   if (req.user?.role === "laboratory") {
     const laboratory = await getLaboratoryForUser(req.user);
-    const filter: Record<string, unknown> = { $or: [{ laboratoryId: laboratory._id }] };
-    if (laboratory.hospitalId) filter.$or = [{ laboratoryId: laboratory._id }, { hospitalId: laboratory.hospitalId }];
+    filter.$or = laboratory.hospitalId ? [{ laboratoryId: laboratory._id }, { hospitalId: laboratory.hospitalId }] : [{ laboratoryId: laboratory._id }];
     if (patientId) filter.patientId = patientId;
-    const data = await LabResultModel.find(filter).sort({ collectedAt: -1 }).lean();
-    await writeAuditLog({ actor: req.user, patientId: patientId || undefined, action: "lab_results.list", resourceType: "lab_result" });
+    const data = await LabResultModel.find(filter).sort({ collectedAt: -1 }).limit(query.limit).lean();
+    await writeAuditLog({ actor: req.user, patientId: patientId || undefined, action: "lab_results.list", resourceType: "lab_result", metadata: { filters: query } });
     return res.json({ data });
   }
 
+  if (!patientId) throw new ApiError(400, "patientId is required", "VALIDATION_ERROR");
   await ensurePatientAccess(req.user!, patientId, "labs");
-  const data = await LabResultModel.find({ patientId }).sort({ collectedAt: -1 }).lean();
-  await writeAuditLog({ actor: req.user, patientId, action: "lab_results.list", resourceType: "lab_result" });
+  filter.patientId = patientId;
+  const data = await LabResultModel.find(filter).sort({ collectedAt: -1 }).limit(query.limit).lean();
+  await writeAuditLog({ actor: req.user, patientId, action: "lab_results.list", resourceType: "lab_result", metadata: { filters: query } });
   res.json({ data });
 }));
 
@@ -155,7 +180,7 @@ labResultsRouter.post("/requests", authenticate, authorize("doctor", "hospital_a
 labResultsRouter.patch("/requests/:id/status", authenticate, authorize("doctor", "hospital_admin", "super_admin", "laboratory"), asyncHandler(async (req, res) => {
   const body = validate(requestStatusUpdateSchema, req.body);
   const request = await LabRequestModel.findById(String(req.params.id));
-  if (!request) return res.status(404).json({ error: "Lab request not found" });
+  if (!request) throw new ApiError(404, "Lab request not found", "LAB_REQUEST_NOT_FOUND");
 
   if (req.user?.role === "laboratory") {
     await ensureLaboratoryCanManage(req.user, request, true);
@@ -194,7 +219,7 @@ labResultsRouter.patch("/requests/:id/status", authenticate, authorize("doctor",
 labResultsRouter.post("/", authenticate, authorize("doctor", "hospital_admin", "super_admin", "laboratory"), asyncHandler(async (req, res) => {
   const body = validate(createResultSchema, req.body);
   const request = body.requestId ? await LabRequestModel.findById(body.requestId) : null;
-  if (body.requestId && !request) return res.status(404).json({ error: "Lab request not found" });
+  if (body.requestId && !request) throw new ApiError(404, "Lab request not found", "LAB_REQUEST_NOT_FOUND");
 
   if (request && ["completed", "rejected"].includes(request.status)) {
     throw new ApiError(400, "Cannot upload results for a completed or rejected lab request", "LAB_REQUEST_CLOSED");
@@ -238,7 +263,7 @@ labResultsRouter.post("/", authenticate, authorize("doctor", "hospital_admin", "
 labResultsRouter.patch("/:id", authenticate, authorize("doctor", "hospital_admin", "super_admin", "laboratory"), asyncHandler(async (req, res) => {
   const body = validate(updateResultSchema, req.body);
   const result = await LabResultModel.findById(String(req.params.id));
-  if (!result) return res.status(404).json({ error: "Lab result not found" });
+  if (!result) throw new ApiError(404, "Lab result not found", "LAB_RESULT_NOT_FOUND");
 
   if (req.user?.role === "laboratory") {
     await ensureLaboratoryCanManage(req.user, result, true);
