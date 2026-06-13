@@ -18,7 +18,7 @@ export const writeAuditLog = async (input: {
     patientId: input.patientId,
     action: input.action,
     resourceType: input.resourceType,
-    resourceId: input.resourceId,
+    resourceId: input.resourceId ?? input.patientId ?? input.actor?.id ?? input.resourceType,
     reason: input.reason,
     ipAddress: input.ipAddress,
     emergency: input.emergency ?? false,

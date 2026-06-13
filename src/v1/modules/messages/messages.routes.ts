@@ -210,6 +210,40 @@ messagesRouter.get(
   })
 );
 
+messagesRouter.get("/contacts", authenticate, asyncHandler(async (req, res) => {
+  const actor = req.user!;
+  let candidates: any[] = [];
+
+  if (actor.role === "patient") {
+    const patient = await PatientModel.findById(actor.patientId).lean();
+    const hospitalIds = (patient?.hospitalIds ?? []).map(String);
+    candidates = hospitalIds.length
+      ? await UserModel.find({ hospitalId: { $in: hospitalIds }, role: { $in: ["doctor", "hospital_admin"] }, isActive: true })
+          .select("_id name email role hospitalId patientId")
+          .sort({ role: 1, name: 1 })
+          .lean()
+      : [];
+  } else if (actor.role === "doctor" || actor.role === "hospital_admin") {
+    const patients = actor.hospitalId ? await PatientModel.find({ hospitalIds: actor.hospitalId }).select("userId").lean() : [];
+    const patientUserIds = patients.map((patient) => patient.userId).filter(Boolean);
+    candidates = await UserModel.find({
+      isActive: true,
+      _id: { $ne: actor.id },
+      $or: [{ hospitalId: actor.hospitalId }, { _id: { $in: patientUserIds } }]
+    }).select("_id name email role hospitalId patientId").sort({ role: 1, name: 1 }).lean();
+  } else if (actor.role === "laboratory") {
+    candidates = actor.hospitalId
+      ? await UserModel.find({ hospitalId: actor.hospitalId, isActive: true, _id: { $ne: actor.id } }).select("_id name email role hospitalId patientId").sort({ role: 1, name: 1 }).lean()
+      : [];
+  } else if (actor.role === "emergency_staff") {
+    candidates = await UserModel.find({ role: { $in: ["doctor", "hospital_admin"] }, isActive: true }).select("_id name email role hospitalId patientId").sort({ role: 1, name: 1 }).limit(100).lean();
+  } else if (actor.role === "super_admin") {
+    candidates = await UserModel.find({ isActive: true, _id: { $ne: actor.id } }).select("_id name email role hospitalId patientId").sort({ role: 1, name: 1 }).limit(200).lean();
+  }
+
+  res.json({ data: candidates.map((user) => ({ id: String(user._id), name: user.name, email: user.email, role: user.role, hospitalId: user.hospitalId ? String(user.hospitalId) : undefined, patientId: user.patientId ? String(user.patientId) : undefined })) });
+}));
+
 messagesRouter.post(
   "/conversations",
   authenticate,
